@@ -16,6 +16,16 @@
       </form>
     </div><!-- End Search Bar -->
 
+    </div><!-- End Search Bar -->
+
+    <?php if (isset($discount) && $discount): ?>
+      <div class="badge bg-success d-none d-md-inline-block ms-2" style="font-size: 14px; padding: 8px 12px;">
+        Hari ini ada diskon <?= number_to_currency($discount['nominal'], 'IDR') ?> per item
+      </div>
+    <?php endif; ?>
+
+    <nav class="header-nav ms-auto"></nav>
+
     <nav class="header-nav ms-auto">
       <ul class="d-flex align-items-center">
 

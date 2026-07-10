@@ -28,11 +28,17 @@ if (session()->getFlashData('success')) {
         $i = 1;
         if (!empty($items)):
             foreach ($items as $index => $item):
+                $hargaAsli = $originalPrices[$item['id']] ?? $item['price'];
                 ?>
                 <tr>
                     <td><?php echo $item['name'] ?></td>
                     <td><img src="<?php echo base_url() . "img/" . $item['options']['foto'] ?>" width="100px"></td>
-                    <td><?php echo number_to_currency($item['price'], 'IDR') ?></td>
+                    <td>
+                        <?php if ($discount && $hargaAsli > $item['price']): ?>
+                            <del class="text-danger"><?php echo number_to_currency($hargaAsli, 'IDR') ?></del><br>
+                        <?php endif; ?>
+                        <?php echo number_to_currency($item['price'], 'IDR') ?>
+                    </td>
                     <td><input type="number" min="1" name="qty<?php echo $i++ ?>" class="form-control"
                             value="<?php echo $item['qty'] ?>"></td>
                     <td>

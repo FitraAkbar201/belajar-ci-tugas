@@ -67,10 +67,16 @@
                 <?php
                 if (!empty($items)):
                     foreach ($items as $index => $item):
+                        $hargaAsli = $originalPrices[$item['id']] ?? $item['price'];
                         ?>
                         <tr>
                             <td><?= $item['name'] ?></td>
-                            <td><?= number_to_currency($item['price'], 'IDR') ?></td>
+                            <td>
+                                <?php if ($discount && $hargaAsli > $item['price']): ?>
+                                    <del class="text-danger"><?= number_to_currency($hargaAsli, 'IDR') ?></del><br>
+                                <?php endif; ?>
+                                <?= number_to_currency($item['price'], 'IDR') ?>
+                            </td>
                             <td><?= $item['qty'] ?></td>
                             <td><?= number_to_currency($item['price'] * $item['qty'], 'IDR') ?></td>
                         </tr>

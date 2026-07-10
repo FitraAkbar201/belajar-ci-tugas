@@ -8,12 +8,16 @@ use App\Services\RajaOngkirService;
 
 use App\Models\TransactionModel;
 use App\Models\TransactionDetailModel;
+use App\Models\ProductModel;
+use App\Models\DiscountModel;
 
 class TransaksiController extends BaseController
 {
     protected $cart;
     protected $transactionModel;
     protected $transactionDetailModel;
+    protected $productModel;
+    protected $discountModel;
 
     public function __construct()
     {
@@ -21,13 +25,50 @@ class TransaksiController extends BaseController
         $this->cart = service('cart');
         $this->transactionModel = new TransactionModel();
         $this->transactionDetailModel = new TransactionDetailModel();
+        $this->productModel = new ProductModel();
+        $this->discountModel = new DiscountModel();
+    }
+
+    /**
+     * Ambil data diskon yang berlaku hari ini (jika ada).
+     */
+    private function getTodayDiscount()
+    {
+        return $this->discountModel
+            ->where('tanggal', date('Y-m-d'))
+            ->first();
+    }
+
+    /**
+     * Ambil harga asli (belum diskon) tiap produk yang ada di keranjang,
+     * di-index berdasarkan id produk agar mudah dicocokkan dengan isi cart.
+     */
+    private function getOriginalPrices(array $cartItems): array
+    {
+        if (empty($cartItems)) {
+            return [];
+        }
+
+        $productIds = array_column($cartItems, 'id');
+        $products = $this->productModel->whereIn('id', $productIds)->findAll();
+
+        $originalPrices = [];
+        foreach ($products as $product) {
+            $originalPrices[$product['id']] = $product['harga'];
+        }
+
+        return $originalPrices;
     }
 
     public function index()
     {
+        $items = $this->cart->contents();
+
         $data = [
-            'items' => $this->cart->contents(),
-            'total' => $this->cart->total()
+            'items' => $items,
+            'total' => $this->cart->total(),
+            'discount' => $this->getTodayDiscount(),
+            'originalPrices' => $this->getOriginalPrices($items)
         ];
 
         return view('v_keranjang', $data);
@@ -100,10 +141,13 @@ class TransaksiController extends BaseController
     public function checkout()
     {
         $service = new RajaOngkirService();
+        $items = $this->cart->contents();
 
         $data = [
-            'items' => $this->cart->contents(),
-            'total' => $this->cart->total()
+            'items' => $items,
+            'total' => $this->cart->total(),
+            'discount' => $this->getTodayDiscount(),
+            'originalPrices' => $this->getOriginalPrices($items)
         ];
 
         return view('v_checkout', $data);
@@ -187,13 +231,17 @@ class TransaksiController extends BaseController
 
         $transactionId = $this->transactionModel->getInsertID();
 
+        // diskon per item yang berlaku pada saat transaksi dibuat
+        $discount = $this->getTodayDiscount();
+        $diskonNominal = $discount ? (int) $discount['nominal'] : 0;
+
         // insert transaction detail
         foreach ($cartItems as $item) {
             $this->transactionDetailModel->insert([
                 'transaction_id' => $transactionId,
                 'product_id' => $item['id'],
                 'jumlah' => $item['qty'],
-                'diskon' => 0,
+                'diskon' => $diskonNominal,
                 'subtotal_harga' => $item['qty'] * $item['price']
             ]);
         }
